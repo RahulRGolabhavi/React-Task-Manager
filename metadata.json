@@ -1,0 +1,5 @@
+{
+  "name": "React Task Manager",
+  "description": "A modern and responsive task management application built with React, TypeScript, and Tailwind CSS. It allows users to add, view, edit, and delete tasks through a clean and intuitive interface.",
+  "requestFramePermissions": []
+}

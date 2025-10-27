@@ -1,0 +1,86 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test_backend:
+    name: Test Backend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./api
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.9'
+
+    - name: Install Pipenv
+      run: pip install pipenv
+
+    - name: Install backend dependencies
+      run: pipenv install --dev
+
+    - name: Run backend tests
+      run: pipenv run pytest
+
+  test_frontend:
+    name: Test Frontend
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+        cache: 'npm'
+
+    - name: Install frontend dependencies
+      run: npm install
+
+    - name: Run frontend tests
+      run: npm test
+
+  deploy:
+    name: Deploy to Production
+    needs: [test_backend, test_frontend]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Deploy to server via SSH
+      uses: appleboy/ssh-action@v1.0.3
+      with:
+        host: ${{ secrets.SSH_HOST }}
+        username: ${{ secrets.SSH_USERNAME }}
+        key: ${{ secrets.SSH_PRIVATE_KEY }}
+        script: |
+          echo "Starting deployment..."
+          cd /path/to/your/project
+          git pull origin main
+          
+          echo "Restarting backend service..."
+          cd api
+          pipenv install --system --deploy
+          # The command below assumes you use a process manager like systemd.
+          # You might need to change 'your-flask-app' to your actual service name.
+          sudo systemctl restart your-flask-app
+          
+          echo "Building and deploying frontend..."
+          cd ../
+          npm install
+          npm run build
+          # The command below assumes you use a web server like Nginx.
+          sudo systemctl restart nginx
+          echo "Deployment complete."
